@@ -1,0 +1,2 @@
+first-pass rate: 1.0 (14/14 small-model drafts accepted first time)
+outcomes: {'slm_pass': 13, 'llm_pass': 1}

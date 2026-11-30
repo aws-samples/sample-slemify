@@ -1,0 +1,5 @@
+=== Triage accuracy [classifier]: 41/43 = 95.3%  latency p50 51 ms ===
+  CPU cost: no per-call bill; the classifier runs on a CPU node billed by the hour. make bench-triage prices it per 1M classifications.
+  hpa_config 4/4, karpenter_config 9/10, keda_config 5/5, multi_resource 6/7, noise 5/5, pdb_disruption 6/6, spot_interruption 6/6
+  confusions (expected -> predicted): karpenter_config -> noise: 1; multi_resource -> karpenter_config: 1
+Wrote .../demo/eval/results/triage-classifier-20261123T122244Z.json

@@ -1,0 +1,22 @@
+=== Bench Job: k8s-autoscaling-bench-triage-20261121t120253z (triage on c9g.8xlarge) ===
+Model: triage  precision int8, 2 inference threads, CPU request 2
+Node:  c9g.8xlarge (32 vCPUs), on-demand $1.3910/hour = $0.0435 per vCPU-hour
+43 held-out messages, 10 s per level
+
+  concurrent   req/s  p50 ms  p95 ms cores busy CPU ms/req  $ per 1M
+           1    26.9    20.5    96.5       1.86       69.0     $0.83
+           2    41.6    25.3   122.6       2.92       70.2     $0.85
+           4    68.8    31.2   142.8       4.90       71.2     $0.86
+           8   127.7    34.0   159.5       8.81       69.0     $0.83
+
+=== Bench [triage int8]: p50 20 ms one at a time, 70 CPU ms per request, $0.84 per 1M requests ===
+    one pod at its 2-vCPU request: about 103,412 requests per hour for $0.087/hour
+Saved: eval/results/bench-triage-20261121T120253Z.json
+
+The same triage step, both ways:
+                               p50    $ per 1M
+  frontier model            1129ms    3,208.47
+  classifier on CPU           20ms        0.84
+  the classifier is about 3,816x cheaper and 55x faster per message
+  one classifier pod ($0.087/hour) costs less than frontier triage above 27 messages per hour
+=== Done. Job k8s-autoscaling-bench-triage-20261121t120253z will self-clean in 1h ===

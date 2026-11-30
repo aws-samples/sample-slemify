@@ -1,0 +1,8 @@
+100 held-out queries
+  mode              recall@2  recall@5     MRR   p50 ms
+  bedrock              0.490     0.580   0.456      134
+  slemify              0.430     0.540   0.428       98
+  slemify+rerank       0.650     0.760   0.663     2984
+  slemify vs bedrock: recall@2 -0.060, MRR -0.028
+  slemify+rerank vs bedrock: recall@2 +0.160, MRR +0.207
+Wrote /Workshop/sample-slemify/examples/k8s-autoscaling/demo/eval/results/recall-20261123T124521Z.json

@@ -2,8 +2,12 @@
 # Run from this directory: `make demo`, `make reset`, etc.
 
 SCRIPTS := ./scripts
+# The measuring targets run through $(SAVE): it passes the output and the exit
+# status through unchanged and keeps the lines the scoreboard page reads in
+# dashboard-results.jsonl next to this Makefile, for `make dashboard ROW=n`.
+SAVE := @python3 $(SCRIPTS)/dashboard.py run
 
-.PHONY: demo reset clean infra eval eval-incluster scoreboard scoreboard-save triage-acc bench-triage recall index-tuned check-infra swap forward forward-check
+.PHONY: demo reset clean infra eval eval-incluster scoreboard scoreboard-save triage-acc bench-triage recall index-tuned check-infra swap forward forward-check cost counters dashboard
 
 # One command to start a demo session: reset the scenarios to their broken
 # state, then port-forward the orchestrator, open the browser, and launch the
@@ -30,7 +34,7 @@ infra:
 # a quick smoke check; the default 4 is what the noise level needs.
 REPEAT ?= 4
 eval:
-	python3 eval/run_eval.py --repeat $(REPEAT)
+	$(SAVE) python3 eval/run_eval.py --repeat $(REPEAT)
 
 # Same eval, run as a Job next to the orchestrator. Use this once the analyst
 # step is on CPU: a new question then takes 20 to 70 seconds (about 12 s when the
@@ -38,24 +42,24 @@ eval:
 # not reliably survive the run. The scorecard is copied back to
 # eval/results/ when the Job finishes.
 eval-incluster:
-	bash scripts/run-eval-incluster.sh --repeat $(REPEAT)
+	$(SAVE) bash scripts/run-eval-incluster.sh --repeat $(REPEAT)
 
 # Deterministic per-step quality, no judge. triage-acc scores whichever model runs the
 # TRIAGE step (set TRIAGE=llm|classifier) on the 43-query held-out set;
 # recall scores retrieval three ways (bedrock, slemify, slemify+rerank) on the
 # recall set. Both need the relevant services port-forwarded; see the scripts.
 triage-acc:
-	python3 eval/triage_acc.py
+	$(SAVE) python3 eval/triage_acc.py
 
 # Price-performance of the triage classifier on CPU: throughput, latency, the CPU
 # it used per message, and that CPU priced at the node's on-demand rate. Runs as a
 # Job next to the model (no port-forward); about a minute. Compares against the
 # frontier model when a `TRIAGE=llm make triage-acc` result is in eval/results/.
 bench-triage:
-	bash scripts/run-bench-incluster.sh triage
+	$(SAVE) bash scripts/run-bench-incluster.sh triage
 
 recall:
-	python3 eval/recall.py $(if $(MODE),--mode $(MODE),)
+	$(SAVE) python3 eval/recall.py $(if $(MODE),--mode $(MODE),)
 
 # Build the tuned knowledge index against the retriever you just fine-tuned.
 # The index stores vectors from the tuned encoder, so it can only be built once
@@ -129,3 +133,18 @@ h="when\tconfig\tqueries\tfrontier_usd_p50\ttotal_ms_p50\tescalation_rate\tfirst
 row="%s\t%s\t%s\t%s\t%s\t%s\t%s\n"%(time.strftime("%Y-%m-%d %H:%M"), cfg, sb.get("queries",""), sb.get("frontier_usd_per_query_p50",""), sb.get("total_ms_p50",""), sb.get("escalation_rate",""), d.get("slm_first_pass_rate","")); \
 open(f,"a").write((h if new else "")+row); \
 print("saved row for ["+cfg+"] to "+f)'
+# Send the minValues question or the dentist message (Q=minvalues|dentist) and
+# print its cost line, the same line the pages' curl one-liners print. The line
+# is kept for `make dashboard`, under the active step configuration.
+cost:
+	@python3 $(SCRIPTS)/dashboard.py cost $(Q)
+# Print the gate's first-pass counters from /stats (first-pass rate and
+# outcomes), the same lines as the pages' counters one-liner, and keep them for
+# `make dashboard` under the active step configuration.
+counters:
+	@python3 $(SCRIPTS)/dashboard.py counters
+# Print every saved line scoreboard row ROW (0 to 5) needs, under one header
+# that says whether the row is complete. Paste the whole output into that row
+# on your scoreboard page. Without ROW it prints the usage and what is saved.
+dashboard:
+	@python3 $(SCRIPTS)/dashboard.py show $(ROW)

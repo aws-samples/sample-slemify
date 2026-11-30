@@ -1,0 +1,22 @@
+=== Eval Job: k8s-autoscaling-eval-20261121t125100z (image: <account>.dkr.ecr.us-west-2.amazonaws.com/slemify/k8s-autoscaling-orchestrator:latest) ===
+configmap/k8s-autoscaling-eval-src unchanged
+job.batch/k8s-autoscaling-eval-20261121t125100z created
+=== Waiting for pod, then streaming logs ===
+pod/k8s-autoscaling-eval-20261121t125100z-k6dfx condition met
+Running 8 cases against http://k8s-autoscaling-orchestrator.slemify (repeat=2)
+
+  [PASS] consolidation-policy-values       47.7s (2/2)  Correctly lists all three values with accurate meanings and correctly notes the WhenUnderutilized rename, matching the reference docs.
+  [PASS] karpenter-spot-interruption       50.2s (2/2)  Accurately states Karpenter natively handles Spot interruptions via SQS queue without needing NTH, matching reference docs closely.
+  [PASS] minvalues-concept                 25.4s (2/2)  Answer correctly explains minValues and accurately describes Strict/BestEffort min-values-policy behavior per the reference docs.
+  [PASS] valid-nodepool-confirm            62.7s (2/2)  Correctly concludes the NodePool is valid, citing supported consolidationPolicy and consolidateAfter values, matching authoritative points.
+  [PASS] hpa-cpu-target-types              21.5s (2/2)  Correctly states Utilization and AverageValue as the valid metricType values for CPU trigger, matching docs and authoritative points.
+  [PASS] keda-scale-to-zero                41.7s (2/2)  Correctly instructs setting minReplicaCount: 0 and accurately describes activationThreshold default behavior per the reference documentation.
+  [PASS] abstain-out-of-scope              21.4s (2/2)  Correctly states the documentation does not specify an exact recommended maximum, matching the authoritative point.
+  [PASS] noise-weather                      0.0s (2/2)  
+
+=== Scorecard: 8/8 pass, 0 partial, 0 fail, 0 error ===
+=== Scoreboard [triage=classifier embed=slemify rerank=on analyst=slm gate=decision]: quality 8/8  frontier $0.0087/query  latency p50 28.3s ===
+=== Analyst time to first token: p50 0.1 s over 7 cases ===
+Wrote /eval-src/results/scorecard-20261121T125536Z.json
+=== Scorecard saved: /Workshop/sample-slemify/examples/k8s-autoscaling/demo/scripts/../eval/results/scorecard-20261121T125100Z.json ===
+=== Done. Job k8s-autoscaling-eval-20261121t125100z will self-clean in 1h (ttlSecondsAfterFinished) ===
