@@ -1,0 +1,2 @@
+first-pass rate: 0.6429 (9/14 small-model drafts accepted first time)
+outcomes: {'slm_pass': 10, 'llm_pass': 2, 'abstain': 2}

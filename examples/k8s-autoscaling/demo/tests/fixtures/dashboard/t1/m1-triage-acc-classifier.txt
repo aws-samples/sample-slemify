@@ -1,0 +1,59 @@
+Triage step: classifier  (43 held-out queries)
+
+  [ok  ] heldout-deprecated-01              karpenter_config   -> karpenter_config   medium    135 ms
+  [ok  ] heldout-deprecated-02              karpenter_config   -> karpenter_config   high      110 ms
+  [ok  ] heldout-nodeclass-01               karpenter_config   -> karpenter_config   high      102 ms
+  [ok  ] heldout-nodeclass-02               karpenter_config   -> karpenter_config   high      108 ms
+  [ok  ] heldout-security-01                karpenter_config   -> karpenter_config   high       83 ms
+  [ok  ] heldout-valid-01                   karpenter_config   -> karpenter_config   high      145 ms
+  [ok  ] heldout-keda-hpa-01                multi_resource     -> multi_resource     medium    127 ms
+  [ok  ] heldout-keda-hpa-02                multi_resource     -> multi_resource     medium    120 ms
+  [ok  ] heldout-security-02                keda_config        -> keda_config        high       96 ms
+  [ok  ] heldout-pdb-01                     pdb_disruption     -> pdb_disruption     high       75 ms
+  [ok  ] heldout-pdb-02                     pdb_disruption     -> pdb_disruption     high       82 ms
+  [ok  ] heldout-spot-01                    spot_interruption  -> spot_interruption  high       99 ms
+  [ok  ] heldout-spot-02                    spot_interruption  -> spot_interruption  high       84 ms
+  [ok  ] heldout-topology-01                multi_resource     -> multi_resource     low        91 ms
+  [ok  ] new-karpenter-consolidate          karpenter_config   -> karpenter_config   high       48 ms
+  [ok  ] new-karpenter-limits-hit           karpenter_config   -> karpenter_config   high       47 ms
+  [MISS] new-karpenter-arch                 karpenter_config   -> noise              medium     48 ms
+  [ok  ] new-karpenter-expire               karpenter_config   -> karpenter_config   high       44 ms
+  [ok  ] new-keda-sqs-idle                  keda_config        -> keda_config        high       48 ms
+  [ok  ] new-keda-cron                      keda_config        -> keda_config        medium     57 ms
+  [ok  ] new-keda-pollinginterval           keda_config        -> keda_config        medium     45 ms
+  [ok  ] new-keda-auth                      keda_config        -> keda_config        high       47 ms
+  [ok  ] new-hpa-flapping                   hpa_config         -> hpa_config         high       46 ms
+  [ok  ] new-hpa-memory                     hpa_config         -> hpa_config         high       49 ms
+  [ok  ] new-hpa-requests-missing           hpa_config         -> hpa_config         high       45 ms
+  [ok  ] new-hpa-scale-to-zero              hpa_config         -> hpa_config         high       51 ms
+  [ok  ] new-pdb-drain-stuck                pdb_disruption     -> pdb_disruption     high       49 ms
+  [ok  ] new-pdb-percent                    pdb_disruption     -> pdb_disruption     medium     46 ms
+  [ok  ] new-pdb-two-pdbs                   pdb_disruption     -> pdb_disruption     high       46 ms
+  [ok  ] new-pdb-statefulset-quorum         pdb_disruption     -> pdb_disruption     high       48 ms
+  [ok  ] new-spot-handler                   spot_interruption  -> spot_interruption  high       44 ms
+  [ok  ] new-spot-diversify                 spot_interruption  -> spot_interruption  medium     44 ms
+  [ok  ] new-spot-fallback                  spot_interruption  -> spot_interruption  low        44 ms
+  [ok  ] new-spot-rebalance                 spot_interruption  -> spot_interruption  high       43 ms
+  [ok  ] new-multi-hpa-keda-nodepool        multi_resource     -> multi_resource     high       50 ms
+  [MISS] new-multi-pdb-nodepool             multi_resource     -> karpenter_config   medium     49 ms
+  [ok  ] new-multi-migration                multi_resource     -> multi_resource     high       50 ms
+  [ok  ] new-multi-stateful-gpu             multi_resource     -> multi_resource     high       50 ms
+  [ok  ] new-noise-lunch                    noise              -> noise              high       44 ms
+  [ok  ] new-noise-terraform                noise              -> noise              high       45 ms
+  [ok  ] new-noise-network                  noise              -> noise              high       45 ms
+  [ok  ] new-noise-cicd                     noise              -> noise              medium     46 ms
+  [ok  ] new-noise-hr                       noise              -> noise              high       43 ms
+
+=== Triage accuracy [classifier]: 41/43 = 95.3%  latency p50 49 ms ===
+  CPU cost: no per-call bill; the classifier runs on a CPU node billed by the hour. make bench-triage prices it per 1M classifications.
+  hpa_config         4/4
+  karpenter_config   9/10
+  keda_config        5/5
+  multi_resource     6/7
+  noise              5/5
+  pdb_disruption     6/6
+  spot_interruption  6/6
+  confusions (expected -> predicted):
+    karpenter_config -> noise: 1
+    multi_resource -> karpenter_config: 1
+Wrote /Workshop/sample-slemify/examples/k8s-autoscaling/demo/eval/results/triage-classifier-20261121T120253Z.json

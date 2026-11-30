@@ -3,3 +3,5 @@ scoreboard.tsv
 # Staged from ../triage/expert.yaml by the image builds (build-images.sh,
 # buildspec-images.yaml); the repo copy is the source of truth
 agent/triage_expert.yaml
+# Attendee-local results kept for `make dashboard`
+dashboard-results.jsonl

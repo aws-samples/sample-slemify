@@ -1,0 +1,1 @@
+2 Bedrock calls, 0.025668 USD, 10.1 s, by purpose: {'analyst': 0.025668, 'embed': 0.0}

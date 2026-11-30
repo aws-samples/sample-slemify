@@ -14,6 +14,7 @@ import (
 	"github.com/aws-samples/sample-slemify/pkg/k8s"
 	"github.com/aws-samples/sample-slemify/pkg/pipeline"
 	"github.com/spf13/cobra"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 )
 
 // statusResult is the JSON-serializable status output.
@@ -28,7 +29,7 @@ type statusResult struct {
 
 type stageResult struct {
 	Name           string `json:"name"`
-	Status         string `json:"status"` // pending, running, completed, failed
+	Status         string `json:"status"` // pending, running, completed, failed, starting, skipped
 	Detail         string `json:"detail,omitempty"`
 	DurationMin    int    `json:"duration_min,omitempty"`
 	FailedAttempts int    `json:"failed_attempts,omitempty"`
@@ -52,7 +53,7 @@ pipeline stages are running, completed, or failed.
 Can be used with --config (reads project name and bucket from config) or
 by passing the project name directly as an argument.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		var project, bucket, domain, model string
+		var project, bucket, domain, model, configPath string
 
 		if len(args) > 0 {
 			project = args[0]
@@ -63,6 +64,7 @@ by passing the project name directly as an argument.`,
 				return fmt.Errorf("failed to load config (use project name as argument or --config): %w", err)
 			}
 			project = cfg.Project.Name
+			configPath = cfgFile
 			bucket = cfg.Data.Bucket
 			domain = cfg.Project.Domain
 			model = cfg.Model.Base
@@ -96,6 +98,16 @@ by passing the project name directly as an argument.`,
 			sr := stageResult{Name: string(stage)}
 
 			if jobName, ok := stageJobs[stage]; ok {
+				// No deploy path creates a quantize Job: quantizing is folded
+				// into training or conversion. Without the Job the stage has
+				// nothing to wait for, so it is skipped, not pending.
+				if stage == pipeline.StageQuantize {
+					if _, err := client.GetJobStatus(ctx, jobName); quantizeSkipped(err) {
+						sr.Status, sr.Detail = "skipped", "no separate step"
+						result.Stages = append(result.Stages, sr)
+						continue
+					}
+				}
 				sr.Status, sr.Detail, sr.DurationMin = getJobStatusStructured(ctx, client, jobName)
 				if sr.Status == "running" {
 					failedCount, failReason := client.GetFailedPodCount(ctx, jobName)
@@ -185,6 +197,9 @@ by passing the project name directly as an argument.`,
 			}
 		}
 
+		if hint := nextHint(result.Stages, configPath); hint != "" {
+			fmt.Printf("\n%s\n", hint)
+		}
 		if len(result.Artifacts) > 0 {
 			fmt.Println()
 			fmt.Println("Artifacts:")
@@ -255,9 +270,37 @@ func statusIcon(status string, stage pipeline.Stage) string {
 		return "❌"
 	case "starting":
 		return "🔄"
+	case "skipped":
+		return "⏭"
 	default:
 		return "⏳"
 	}
+}
+
+// quantizeSkipped reports whether the quantize Job lookup found no Job.
+func quantizeSkipped(err error) bool {
+	return apierrors.IsNotFound(err)
+}
+
+// nextHint is the line printed after the stages when training has finished
+// and nothing serves the model yet: serving starts only with another deploy.
+func nextHint(stages []stageResult, configPath string) string {
+	var training, serving string
+	for _, s := range stages {
+		switch pipeline.Stage(s.Name) {
+		case pipeline.StageTraining:
+			training = s.Status
+		case pipeline.StageServing:
+			serving = s.Status
+		}
+	}
+	if training != "completed" || serving != "pending" {
+		return ""
+	}
+	if configPath == "" {
+		configPath = "<expert.yaml>"
+	}
+	return fmt.Sprintf("Next: slemify deploy --config %s serves the trained model.", configPath)
 }
 
 func fmtDetail(d string) string {

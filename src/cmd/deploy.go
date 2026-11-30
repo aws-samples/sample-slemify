@@ -211,6 +211,9 @@ func deploySingleExpert(ctx context.Context, cmd *cobra.Command, cfg *config.Exp
 	if noWait {
 		fmt.Printf("\n📤 Stage %s submitted. Check progress with:\n", startStage)
 		fmt.Printf("   slemify status %s\n", cfg.Project.Name)
+		if startStage == pipeline.StageTraining {
+			fmt.Println("When TRAINING shows completed, run slemify deploy to serve it.")
+		}
 		return nil
 	}
 

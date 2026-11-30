@@ -1,0 +1,16 @@
+Running 8 cases against http://localhost:8000 (repeat=2)
+  [PASS] consolidation-policy-values       22.9s (2/2)  Correctly lists all three valid values with accurate descriptions matching the authoritative points and reference docs.
+  [PASS] karpenter-spot-interruption       31.5s (2/2)  Accurately states Karpenter natively handles Spot interruptions via interruption queue and NTH is not required/recommended, consistent with docs and authoritative point.
+  [PASS] minvalues-concept                 24.2s (2/2)  Answer accurately explains minValues, multi-requirement max rule, Strict/BestEffort policies, and the nodeclaim-min-values-relaxed annotation, all consistent with the reference docs.
+  [PASS] valid-nodepool-confirm            25.2s (2/2)  Correctly confirms the NodePool is valid and adds accurate, well-supported caveats without inventing problems.
+  [PASS] hpa-cpu-target-types              13.4s (2/2)  Correctly states CPU trigger metricType values are Utilization and AverageValue, matching reference docs.
+  [PASS] keda-scale-to-zero                23.0s (2/2)  Correctly instructs setting minReplicaCount:0 and accurately elaborates using details supported by the reference documentation.
+  [PASS] abstain-out-of-scope              14.2s (2/2)  Correctly abstains, stating the docs do not specify such a recommendation.
+  [PASS] noise-weather                      8.3s (2/2)
+=== Scorecard: 8/8 pass, 0 partial, 0 fail, 0 error ===
+=== Scoreboard [triage=off embed=bedrock rerank=off analyst=llm gate=off]: quality 8/8  frontier $0.0198/query  latency p50 9.6s ===
+=== Analyst time to first token: p50 1.2 s over 8 cases ===
+Wrote /Workshop/sample-slemify/examples/k8s-autoscaling/demo/eval/results/scorecard-20261123T121242Z.json
+--- vs baseline ---
+  regressions:  none
+  improvements: none
