@@ -383,6 +383,36 @@ class Dashboard(Store):
             self.assertIn(f"  row {row}: {n} of {n} saved", r.stdout)
 
 
+class StoreDamage(Store):
+    def test_a_torn_last_line_does_not_swallow_the_next_record(self):
+        with open(self.store, "w") as f:
+            f.write('{"when": "x", "kind": "eval", "key"')
+        printed, _ = self.cost("w3", "0", "dentist")
+        self.assertIn(printed, self.dash("show", "0").stdout)
+    def test_an_unreadable_store_prints_one_line(self):
+        os.makedirs(self.store)
+        r = self.dash("show", "0")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("could not read the saved results", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+@unittest.skipUnless(make_works(), "needs a working make (set TEST_MAKE)")
+class ShellSafety(Store):
+    """Q and ROW reach dashboard.py as one argument, never as shell."""
+    def test_a_shell_payload_is_rejected_and_does_not_run(self):
+        marker = os.path.join(self.tmp, "ran")
+        env = dict(os.environ, DASHBOARD_FILE=self.store, ORCHESTRATOR_URL=self.orch.url)
+        for target, var, error in (("dashboard", "ROW", "ROW must be 0 to 5"),
+                                   ("cost", "Q", "usage: make cost Q=minvalues|dentist")):
+            # make expands $(...) itself, as an empty make variable, so that
+            # value reaches the script empty; it must still run nothing.
+            for value, rejected in ((f"0; touch {marker}", True), (f"minvalues; touch {marker}", True),
+                                    (f"`touch {marker}`", True), ("*", True), (f"$(touch {marker})", False)):
+                r = subprocess.run(MAKE + ["--no-print-directory", "-C", DEMO, target, f"{var}={value}"],
+                                   env=env, capture_output=True, text=True, timeout=60)
+                if rejected:
+                    self.assertEqual(r.returncode, 2, (target, value, r.stdout, r.stderr))
+                    self.assertIn(error, r.stderr, (target, value))
+                self.assertFalse(os.path.exists(marker), f"make {target} {var}={value!r} ran the payload")
 @unittest.skipUnless(make_works(), "needs a working make (set TEST_MAKE)")
 class StoreLocation(Store):
     """The store sits next to the Makefile, whatever folder a command runs in."""
@@ -402,7 +432,7 @@ class StoreLocation(Store):
             subprocess.run(cmd, cwd=elsewhere, env=env, check=True, capture_output=True)
         store = os.path.join(demo, "dashboard-results.jsonl")
         with open(store) as f:
-            self.assertEqual(len(f.readlines()), 2, "a rerun appends; nothing is deleted")
+            self.assertEqual(len([x for x in f if x.strip()]), 2, "a rerun appends; nothing is deleted")
         for args, cwd in ((MAKE + ["--no-print-directory", "-C", "k8s-autoscaling/demo"], self.tmp),
                           (MAKE + ["-C", demo], elsewhere), (MAKE, demo)):
             r = subprocess.run(args + ["dashboard", "ROW=3"], cwd=cwd, env=env,

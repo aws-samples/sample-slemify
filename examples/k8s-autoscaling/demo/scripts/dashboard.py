@@ -55,7 +55,9 @@ def save(kind: str, key: str, lines: list) -> None:
     rec = {"when": time.strftime("%Y-%m-%dT%H:%M:%S"), "kind": kind, "key": key, "lines": lines}
     try:
         with open(STORE, "a", encoding="utf-8") as f:
-            f.write(json.dumps(rec) + "\n")
+            # The leading newline ends a line an earlier write left cut off,
+            # so that torn line cannot swallow this record.
+            f.write("\n" + json.dumps(rec) + "\n")
     except OSError as e:
         print(f"(could not save this result for make dashboard: {e})", file=sys.stderr)
 
@@ -66,6 +68,8 @@ def load() -> dict:
     try:
         with open(STORE, encoding="utf-8") as f:
             for n, raw in enumerate(f):
+                if not raw.strip():
+                    continue
                 try:
                     rec = json.loads(raw)
                     rec["_n"] = n
@@ -74,6 +78,8 @@ def load() -> dict:
                     continue
     except FileNotFoundError:
         pass
+    except OSError as e:
+        print(f"(could not read the saved results for make dashboard: {e})", file=sys.stderr)
     return latest
 
 

@@ -137,7 +137,7 @@ print("saved row for ["+cfg+"] to "+f)'
 # print its cost line, the same line the pages' curl one-liners print. The line
 # is kept for `make dashboard`, under the active step configuration.
 cost:
-	@python3 $(SCRIPTS)/dashboard.py cost $(Q)
+	@python3 $(SCRIPTS)/dashboard.py cost "$$Q"
 # Print the gate's first-pass counters from /stats (first-pass rate and
 # outcomes), the same lines as the pages' counters one-liner, and keep them for
 # `make dashboard` under the active step configuration.
@@ -147,4 +147,4 @@ counters:
 # that says whether the row is complete. Paste the whole output into that row
 # on your scoreboard page. Without ROW it prints the usage and what is saved.
 dashboard:
-	@python3 $(SCRIPTS)/dashboard.py show $(ROW)
+	@python3 $(SCRIPTS)/dashboard.py show "$$ROW"
