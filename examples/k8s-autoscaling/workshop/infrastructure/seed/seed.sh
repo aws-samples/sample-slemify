@@ -94,10 +94,11 @@ if [[ -z "${CLUSTER_NAME}" || -z "${REGION}" ]]; then
 fi
 BEDROCK_REGION="${BEDROCK_REGION:-${REGION}}"
 
-# Bedrock model. re:Invent 2026 requires Claude Sonnet 5 (4.5/4.6 are on the
-# do-not-use list) via the global Cross-Region Inference profile, which routes
-# from the vended account's region (Bedrock is in us-east-1/us-west-2 there).
-LLM_MODEL="${LLM_MODEL:-global.anthropic.claude-sonnet-5}"
+# Bedrock model. The workshop uses Claude Sonnet 5.5 (Claude Sonnet 5 also works
+# when LLM_MODEL names it; 4.5/4.6 are on the re:Invent 2026 do-not-use list) via
+# the global Cross-Region Inference profile, which routes from the vended
+# account's region (Bedrock is in us-east-1/us-west-2 there).
+LLM_MODEL="${LLM_MODEL:-global.anthropic.claude-sonnet-5-5}"
 BEDROCK_EMBED_MODEL="${BEDROCK_EMBED_MODEL:-amazon.titan-embed-text-v2:0}"
 
 # Demo images. Default to the account's ECR (built by build-images.sh); override

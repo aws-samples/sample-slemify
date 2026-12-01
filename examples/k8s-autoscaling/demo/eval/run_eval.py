@@ -32,7 +32,7 @@ Usage:
 
 Env:
   ORCHESTRATOR_URL  (default http://localhost:8000)
-  JUDGE_MODEL       (default: LLM_MODEL, else global.anthropic.claude-sonnet-5)
+  JUDGE_MODEL       (default: LLM_MODEL, else global.anthropic.claude-sonnet-5-5)
   BEDROCK_REGION    (judge runs on Bedrock in BEDROCK_REGION, us-east-1 as
                     fallback; uses the default AWS credentials)
 """
@@ -50,10 +50,10 @@ import yaml
 
 # bedrock_region.py sits in the demo dir, or next to this script in-cluster.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from bedrock_region import bedrock_runtime  # noqa: E402
+from bedrock_region import bedrock_runtime, thinking_off  # noqa: E402
 
 ORCHESTRATOR_URL = os.environ.get("ORCHESTRATOR_URL", "http://localhost:8000")
-JUDGE_MODEL = os.environ.get("JUDGE_MODEL", os.environ.get("LLM_MODEL", "global.anthropic.claude-sonnet-5"))
+JUDGE_MODEL = os.environ.get("JUDGE_MODEL", os.environ.get("LLM_MODEL", "global.anthropic.claude-sonnet-5-5"))
 # The judge grounds its grading in the same knowledge base the agent uses, so it
 # verifies the answer's claims against the authoritative docs instead of its own
 # (possibly stale) memory. Retrieved broadly on the question AND the answer's own
@@ -78,7 +78,7 @@ _bedrock = bedrock_runtime()
 
 
 def _converse_text(resp: dict) -> str:
-    """First text block of a Converse response. Sonnet 5 leads with a
+    """First text block of a Converse response. Sonnet 5 and 5.5 lead with a
     reasoningContent block (no "text" key), so index 0 is not safe."""
     for block in resp.get("output", {}).get("message", {}).get("content", []) or []:
         if isinstance(block, dict) and "text" in block:
@@ -304,11 +304,12 @@ def judge(case: dict, answer: str) -> dict:
     resp = _bedrock.converse(
         modelId=JUDGE_MODEL,
         messages=[{"role": "user", "content": [{"text": prompt}]}],
-        # Claude Sonnet 5 rejects temperature/topP in inferenceConfig.
+        # Claude Sonnet 5 and 5.5 reject temperature/topP in inferenceConfig.
         inferenceConfig={"maxTokens": 800},
-        # Sonnet 5's default extended thinking can eat the whole token budget
-        # before writing the verdict; the judge wants terse JSON, so disable it.
-        additionalModelRequestFields={"thinking": {"type": "disabled"}},
+        # The default thinking of Sonnet 5 and 5.5 can eat the whole token budget
+        # before writing the verdict; the judge wants terse JSON, so turn it off.
+        # thinking_off() picks the field the model id accepts.
+        additionalModelRequestFields=thinking_off(JUDGE_MODEL),
     )
     text = _converse_text(resp)
     m = re.search(r"\{.*\}", text, re.DOTALL)

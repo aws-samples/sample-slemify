@@ -93,13 +93,13 @@ def _converse_stream_open(user_content: str):
                 modelId=config.LLM_MODEL,
                 messages=[{"role": "user", "content": [{"text": user_content}]}],
                 # This is the substantive answer (escalation and calibrated
-                # abstention), the one call that benefits from Sonnet 5's
-                # extended thinking: with it disabled, analytical answers get
+                # abstention), the one call that benefits from Sonnet 5 and 5.5's
+                # adaptive thinking: with it disabled, analytical answers get
                 # the consolidation-policy semantics wrong and call valid
                 # configs risky. Leave thinking on and give it room; the stream
                 # handler below ignores reasoning deltas, so only the answer
                 # text reaches the client. temperature/topP stay unset (Sonnet 5
-                # rejects them).
+                # and 5.5 reject them).
                 inferenceConfig={"maxTokens": 8192},
             )
         except ClientError as e:

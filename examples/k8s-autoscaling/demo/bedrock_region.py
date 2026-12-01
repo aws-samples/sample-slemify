@@ -16,6 +16,10 @@ both variables name the same region, there is no fallback.
 For converse_stream only the call that opens the stream falls back. Errors
 while reading the stream reach the caller.
 
+This file also holds thinking_off(), which picks the "thinking" request field
+that turns off up-front thinking for a Claude model id. Every caller that sends
+that field imports it from here, so a model id is matched in one place.
+
 data-pipeline keeps a byte-for-byte copy of this file. Change both together.
 """
 import logging
@@ -85,3 +89,16 @@ class BedrockRuntime:
 
 def bedrock_runtime(config=None) -> BedrockRuntime:
     return BedrockRuntime(config=config)
+
+
+def thinking_off(model_id: str) -> dict:
+    """additionalModelRequestFields that switch off up-front thinking.
+
+    Claude Sonnet 5.5 rejects {"type": "disabled"} with a 400 and takes
+    "between_tools" instead. Claude Sonnet 5 rejects "between_tools". The id
+    "...claude-sonnet-5-5" also contains "claude-sonnet-5", so the 5.5 check
+    comes first. Returns a new dict on every call.
+    """
+    if "claude-sonnet-5-5" in (model_id or "").lower():
+        return {"thinking": {"type": "between_tools"}}
+    return {"thinking": {"type": "disabled"}}

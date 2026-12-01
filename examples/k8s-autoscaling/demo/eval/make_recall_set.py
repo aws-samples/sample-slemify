@@ -31,7 +31,7 @@ from opensearchpy import OpenSearch
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from agent import config  # noqa: E402
-from bedrock_region import bedrock_runtime  # noqa: E402
+from bedrock_region import bedrock_runtime, thinking_off  # noqa: E402
 
 OUT = os.path.join(HERE, "recall-set.jsonl")
 SOURCES = ["karpenter", "keda", "eks-best-practices"]
@@ -81,7 +81,7 @@ def scan_chunks(client: OpenSearch, index: str) -> list[dict]:
 
 
 def _converse_text(resp: dict) -> str:
-    """First text block of a Converse response. Sonnet 5 leads with a
+    """First text block of a Converse response. Sonnet 5 and 5.5 lead with a
     reasoningContent block (no "text" key), so index 0 is not safe."""
     for block in resp.get("output", {}).get("message", {}).get("content", []) or []:
         if isinstance(block, dict) and "text" in block:
@@ -95,10 +95,10 @@ def ask(br, model: str, chunk: dict) -> str:
         messages=[{"role": "user", "content": [{"text": PROMPT.format(
             source=chunk["source"], section=chunk.get("section", ""),
             text=chunk["text"][:3000])}]}],
-        # Claude Sonnet 5 rejects temperature/topP in inferenceConfig.
+        # Claude Sonnet 5 and 5.5 reject temperature/topP in inferenceConfig.
         inferenceConfig={"maxTokens": 120},
-        # Disable Sonnet 5 extended thinking (terse output, no reasoning block).
-        additionalModelRequestFields={"thinking": {"type": "disabled"}},
+        # Turn off Sonnet 5 and 5.5 thinking (terse output, no reasoning block).
+        additionalModelRequestFields=thinking_off(model),
     )
     return _converse_text(resp).strip().strip('"')
 

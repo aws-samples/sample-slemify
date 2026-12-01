@@ -28,9 +28,9 @@ def llm_gate(query: str, draft: str, context: str) -> tuple[bool, str]:
         resp = config.bedrock.converse(
             modelId=config.GATE_MODEL,
             messages=[{"role": "user", "content": [{"text": prompt}]}],
-            # Claude Sonnet 5 rejects temperature/topP in inferenceConfig.
+            # Claude Sonnet 5 and 5.5 reject temperature/topP in inferenceConfig.
             inferenceConfig={"maxTokens": 200},
-            additionalModelRequestFields=config.BEDROCK_EXTRA_FIELDS,
+            additionalModelRequestFields=config.thinking_off(config.GATE_MODEL),
         )
         metrics.charge(config.GATE_MODEL, "gate", *metrics.usage_from_converse(resp))
         text = metrics.text_from_converse(resp)

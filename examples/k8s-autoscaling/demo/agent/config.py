@@ -8,7 +8,7 @@ import os
 from botocore.config import Config
 from opensearchpy import OpenSearch
 
-from bedrock_region import bedrock_runtime
+from bedrock_region import bedrock_runtime, thinking_off
 
 # --- Steps: which model fills each role ---
 # Every model-backed step in the agent is a "step". Each step can be filled by
@@ -80,17 +80,20 @@ BEDROCK_INDEX_NAME = os.environ.get("BEDROCK_INDEX_NAME", "k8s-autoscaling-knowl
 ACTIVE_INDEX = BEDROCK_INDEX_NAME if EMBED == "bedrock" else INDEX_NAME
 
 # --- Models ---
-LLM_MODEL = os.environ.get("LLM_MODEL", "global.anthropic.claude-sonnet-5")
+LLM_MODEL = os.environ.get("LLM_MODEL", "global.anthropic.claude-sonnet-5-5")
 # The faithfulness gate defaults to the same capable model as escalation: a small
 # model proved too lenient at catching domain-specific wrong answers. Override
 # GATE_MODEL to trade accuracy for cost.
 GATE_MODEL = os.environ.get("GATE_MODEL", LLM_MODEL)
-# Claude Sonnet 5 turns on extended thinking by default, which leads the
+# Claude Sonnet 5 and 5.5 turn on adaptive thinking by default, which leads the
 # response with a reasoning block and can spend the whole token budget before
 # writing the answer. The workshop's Bedrock calls want terse structured output
-# (verdicts, classifications, answers), not visible reasoning, so disable it.
-# Passed as additionalModelRequestFields on every converse/converse_stream call.
-BEDROCK_EXTRA_FIELDS = {"thinking": {"type": "disabled"}}
+# (verdicts, classifications, answers), not visible reasoning, so turn it off.
+# Sonnet 5 takes {"type": "disabled"} and Sonnet 5.5 takes "between_tools"; each
+# rejects the other's value, so thinking_off() picks the field from the model id.
+# Passed as additionalModelRequestFields on the triage and intent calls. The gate
+# calls thinking_off(GATE_MODEL), because GATE_MODEL can differ from LLM_MODEL.
+BEDROCK_EXTRA_FIELDS = thinking_off(LLM_MODEL)
 # Bedrock embedding model for EMBED=bedrock. Titan Text Embeddings v2 at 1024d;
 # BEDROCK_EMBED_DIM must match the mapping index-knowledge.py wrote.
 BEDROCK_EMBED_MODEL = os.environ.get("BEDROCK_EMBED_MODEL", "amazon.titan-embed-text-v2:0")
@@ -98,14 +101,15 @@ BEDROCK_EMBED_DIM = int(os.environ.get("BEDROCK_EMBED_DIM", "1024"))
 
 # --- Cost accounting (the scoreboard) ---
 # USD per 1M tokens, (input, output), matched by substring of the model id.
-# List prices at time of writing; override with BEDROCK_PRICE_<NAME>_IN/OUT or
+# "sonnet" covers Claude Sonnet 5 and 5.5: both list at $2.00 in and $10.00 out
+# (Global profile, us-west-2, AWS Price List). Other list prices at time of writing; override with BEDROCK_PRICE_<NAME>_IN/OUT or
 # add rows for other models. Only Bedrock is metered per query. CPU pods are
 # capacity you pay for by the hour whether or not a query arrives, so their
 # cost is reported separately (CPU_POOL_USD_PER_HOUR, informational) and never
 # folded into the per-query number. Mixing the two would hide the difference
 # between a variable cost and a fixed one, which is the actual trade-off.
 _PRICE_TABLE = {
-    "sonnet": (3.00, 15.00),
+    "sonnet": (2.00, 10.00),
     "haiku": (0.80, 4.00),
     "titan-embed": (0.02, 0.0),
 }

@@ -44,7 +44,7 @@ from botocore.config import Config
 from botocore.exceptions import (
     ClientError, ConnectionError as BotoConnectionError, ConnectTimeoutError,
     ReadTimeoutError)
-from bedrock_region import bedrock_runtime, fallback_region, primary_region
+from bedrock_region import bedrock_runtime, fallback_region, primary_region, thinking_off
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -66,7 +66,7 @@ CHUNK_SAMPLE_SEED = 20261119
 # outage of about 25 minutes fits.
 # The model the Go CLI uses when expert.yaml names none (loader.go), for
 # --pairs-only runs that have no SLEMIFY_BEDROCK_MODEL.
-DEFAULT_PAIRS_MODEL = "global.anthropic.claude-sonnet-5"
+DEFAULT_PAIRS_MODEL = "global.anthropic.claude-sonnet-5-5"
 PAIR_RETRY_BUDGET_S = 480
 ROUND_PAUSES_S = (30, 60, 120, 240)
 ROUND_JITTER_S = 10
@@ -1884,17 +1884,19 @@ class BedrockBackend:
         kwargs = {
             "modelId": self.model_id,
             "messages": [{"role": "user", "content": [{"text": prompt}]}],
-            # Claude Sonnet 5 rejects temperature/topP in inferenceConfig.
+            # Claude Sonnet 5 and 5.5 reject temperature/topP in inferenceConfig.
             "inferenceConfig": {"maxTokens": 8192},
         }
-        # Sonnet 5 turns on extended thinking by default, which leads the
+        # Sonnet 5 and 5.5 turn on thinking by default, which leads the
         # response with a reasoning block and can exhaust the token budget.
-        # Disable it for this terse-output call. Only Claude reasoning models
+        # Turn it off for this terse-output call. Only Claude reasoning models
         # accept the field, so guard on the model id to keep the backend generic.
+        # "claude-sonnet-5" also matches "claude-sonnet-5-5"; thinking_off()
+        # picks the value each one accepts (disabled or between_tools).
         if "claude-sonnet-5" in self.model_id or "claude-opus-5" in self.model_id:
-            kwargs["additionalModelRequestFields"] = {"thinking": {"type": "disabled"}}
+            kwargs["additionalModelRequestFields"] = thinking_off(self.model_id)
         response = self._client.converse(**kwargs)
-        # Sonnet 5 leads with a reasoningContent block (no "text" key), so scan
+        # Sonnet 5 and 5.5 lead with a reasoningContent block (no "text" key), so scan
         # for the first block that carries text rather than assuming index 0.
         for block in response.get("output", {}).get("message", {}).get("content", []) or []:
             if isinstance(block, dict) and "text" in block:
