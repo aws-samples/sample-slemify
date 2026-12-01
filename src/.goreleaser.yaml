@@ -85,7 +85,7 @@ release:
   # so a hard-wrapped block shows as a ragged column instead of flowing prose.
   # Keep one long line per paragraph, separated by a blank line.
   header: |
-    Slemify v0.3.2 backs the workshop "Build an agentic AI system on Amazon EKS with CPU-only inference" and its k8s-autoscaling demo. It is v0.3.1 plus one pull request (PR_NUMBER), which moves the frontier model from Claude Sonnet 5 to Claude Sonnet 5.5. It adds nothing else beyond v0.3.1. For everything that changed up to v0.3.1, see the [v0.3.1 release notes](https://github.com/aws-samples/sample-slemify/releases/tag/v0.3.1).
+    Slemify v0.3.2 backs the workshop "Build an agentic AI system on Amazon EKS with CPU-only inference" and its k8s-autoscaling demo. It is v0.3.1 plus one pull request (#93), which moves the frontier model from Claude Sonnet 5 to Claude Sonnet 5.5. It adds nothing else beyond v0.3.1. For everything that changed up to v0.3.1, see the [v0.3.1 release notes](https://github.com/aws-samples/sample-slemify/releases/tag/v0.3.1).
 
     ## Demo changes
 
@@ -103,4 +103,4 @@ release:
 
     ## Pull requests
 
-    - PR_LINK moves the frontier model to Claude Sonnet 5.5
+    - [#93](https://github.com/aws-samples/sample-slemify/pull/93) moves the frontier model to Claude Sonnet 5.5
