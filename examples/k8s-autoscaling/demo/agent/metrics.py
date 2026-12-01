@@ -138,7 +138,7 @@ def usage_from_converse(resp: dict) -> tuple[int, int]:
 def text_from_converse(resp: dict) -> str:
     """Pull the answer text out of a Converse response.
 
-    Claude Sonnet 5 emits extended thinking by default, so content[0] can be a
+    Claude Sonnet 5 and 5.5 emit thinking by default, so content[0] can be a
     reasoningContent block with no "text" key. Return the first content block
     that actually carries text, rather than assuming it is at index 0.
     """

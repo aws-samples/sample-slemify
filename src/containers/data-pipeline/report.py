@@ -42,7 +42,7 @@ from datetime import datetime, timezone
 import boto3
 from botocore.config import Config
 
-from bedrock_region import bedrock_runtime
+from bedrock_region import bedrock_runtime, thinking_off
 
 BUCKET = os.environ.get("BUCKET", "")
 PROJECT = os.environ.get("PROJECT", "")
@@ -121,7 +121,7 @@ def bedrock():
 
 
 def _converse_text(resp):
-    """First text block of a Converse response. Sonnet 5 leads with a
+    """First text block of a Converse response. Sonnet 5 and 5.5 lead with a
     reasoningContent block (no "text" key), so index 0 is not safe."""
     for block in resp.get("output", {}).get("message", {}).get("content", []) or []:
         if isinstance(block, dict) and "text" in block:
@@ -139,10 +139,10 @@ def bedrock_text(prompt, max_tokens=64):
     resp = bedrock().converse(
         modelId=BEDROCK_MODEL,
         messages=[{"role": "user", "content": [{"text": prompt}]}],
-        # Claude Sonnet 5 rejects temperature/topP in inferenceConfig.
+        # Claude Sonnet 5 and 5.5 reject temperature/topP in inferenceConfig.
         inferenceConfig={"maxTokens": max_tokens},
-        # Disable Sonnet 5 extended thinking (terse output, no reasoning block).
-        additionalModelRequestFields={"thinking": {"type": "disabled"}})
+        # Turn off Sonnet 5 and 5.5 thinking (terse output, no reasoning block).
+        additionalModelRequestFields=thinking_off(BEDROCK_MODEL))
     return _converse_text(resp).strip()
 
 

@@ -72,7 +72,7 @@ def _classify_llm(text: str) -> str:
     resp = config.bedrock.converse(
         modelId=config.LLM_MODEL,
         messages=[{"role": "user", "content": [{"text": prompts.triage_llm_prompt(text)}]}],
-        # Claude Sonnet 5 rejects temperature/topP in inferenceConfig.
+        # Claude Sonnet 5 and 5.5 reject temperature/topP in inferenceConfig.
         inferenceConfig={"maxTokens": 32},
         additionalModelRequestFields=config.BEDROCK_EXTRA_FIELDS,
     )
@@ -112,7 +112,7 @@ def classify_intent(text: str) -> str:
         resp = config.bedrock.converse(
             modelId=config.LLM_MODEL,
             messages=[{"role": "user", "content": [{"text": _INTENT_PROMPT.format(text=text[:2000])}]}],
-            # Claude Sonnet 5 rejects temperature/topP in inferenceConfig.
+            # Claude Sonnet 5 and 5.5 reject temperature/topP in inferenceConfig.
             inferenceConfig={"maxTokens": 5},
             additionalModelRequestFields=config.BEDROCK_EXTRA_FIELDS,
         )

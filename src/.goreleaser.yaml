@@ -85,25 +85,22 @@ release:
   # so a hard-wrapped block shows as a ragged column instead of flowing prose.
   # Keep one long line per paragraph, separated by a blank line.
   header: |
-    Slemify v0.3.1 backs the workshop "Build an agentic AI system on Amazon EKS with CPU-only inference" and its k8s-autoscaling demo. It is v0.3.0 plus one pull request (#92), which helps attendees fill their scoreboard rows and read `slemify status` after training. For everything that changed up to v0.3.0, see the [v0.3.0 release notes](https://github.com/aws-samples/sample-slemify/releases/tag/v0.3.0).
+    Slemify v0.3.2 backs the workshop "Build an agentic AI system on Amazon EKS with CPU-only inference" and its k8s-autoscaling demo. It is v0.3.1 plus one pull request (#93), which moves the frontier model from Claude Sonnet 5 to Claude Sonnet 5.5. It adds nothing else beyond v0.3.1. For everything that changed up to v0.3.1, see the [v0.3.1 release notes](https://github.com/aws-samples/sample-slemify/releases/tag/v0.3.1).
 
     ## Demo changes
 
-    - `make dashboard ROW=n` prints every saved line that scoreboard row n (0 to 5) needs, under a header that says whether the row is complete. Paste the whole output into that row on the scoreboard page. When a line is missing, the output names the command that produces it. Without `ROW`, it prints the usage and how many lines each row has saved.
-    - `make eval`, `make eval-incluster`, `make triage-acc`, `make bench-triage` and `make recall` keep the lines the scoreboard reads in `demo/dashboard-results.jsonl` (git-ignored). Their output and exit status do not change. A rerun replaces the older line for the same step configuration.
-    - `make cost Q=minvalues|dentist` sends the minValues question or the dentist message and prints its cost line. `make counters` prints the gate's first-pass counters from `/stats`. Both print the same lines as the pages' curl one-liners and keep them for `make dashboard`.
-    - Run every command in the same clone of the repository. The saved lines live next to its `demo/Makefile`, so a second clone starts with an empty dashboard.
+    - The frontier model of the demo is Claude Sonnet 5.5 (`global.anthropic.claude-sonnet-5-5`) in the orchestrator, the eval judge, the gate and the retriever pair generation. Set `LLM_MODEL`, `JUDGE_MODEL` or `SLEMIFY_BEDROCK_MODEL` to `global.anthropic.claude-sonnet-5` to keep running Claude Sonnet 5.
+    - Claude Sonnet 5.5 rejects the thinking setting `disabled` that Claude Sonnet 5 needs, and Claude Sonnet 5 rejects the `between_tools` setting that Claude Sonnet 5.5 needs. Every Bedrock call that turns thinking off now picks the setting from the model id, so either model works.
+    - The price table charges both models at their list price of $2.00 per 1M input tokens and $10.00 per 1M output tokens. The table had $3.00 and $15.00, so the dollar amounts the demo prints are two thirds of what they were. Ratios between rows do not change.
 
     ## CLI changes
 
-    - `slemify status` shows QUANTIZE as `skipped (no separate step)` when no quantize Job exists, instead of `pending`. No deploy creates a separate quantize Job, so `pending` there never changed. The JSON output uses the value `skipped`.
-    - When TRAINING is `completed` and SERVING is `pending`, `slemify status` prints a `Next:` line that names the deploy command that serves the trained model.
-    - `slemify deploy --stage training --no-wait` adds a line that says to run `slemify deploy` once TRAINING shows completed.
+    - None. The default model in the `slemify` CLI (`DefaultBedrockModel`) stays Claude Sonnet 5. The workshop stack sets `SLEMIFY_BEDROCK_MODEL`, which overrides it.
 
     ## Upgrading
 
-    To use this release in the workshop stack, set RepoRef to `v0.3.1` and SlemifyVersion to `0.3.1`. A v0.3.0 clone or binary does not have the changes listed here.
+    To use this release in the workshop stack, set RepoRef to `v0.3.2` and SlemifyVersion to `0.3.2`. A v0.3.1 clone or binary still uses Claude Sonnet 5.
 
     ## Pull requests
 
-    - [#92](https://github.com/aws-samples/sample-slemify/pull/92) make dashboard, make cost and make counters, and QUANTIZE skipped in slemify status
+    - [#93](https://github.com/aws-samples/sample-slemify/pull/93) moves the frontier model to Claude Sonnet 5.5

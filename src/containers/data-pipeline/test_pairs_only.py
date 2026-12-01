@@ -173,7 +173,7 @@ class PairsOnlyTest(unittest.TestCase):
             with mock.patch.dict(os.environ):
                 os.environ.pop("SLEMIFY_BEDROCK_MODEL", None)
                 self.run_only(None, config=plain)
-        self.assertEqual(seen, ["from-config", "from-env", "global.anthropic.claude-sonnet-5"])
+        self.assertEqual(seen, ["from-config", "from-env", "global.anthropic.claude-sonnet-5-5"])
     def test_an_outage_that_never_ends_fails_and_writes_nothing(self):
         self.assertEqual(self.run_only(StubBackend(fail_calls=None)), 1)
         self.assertFalse(os.path.exists(self.out))
