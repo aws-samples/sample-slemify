@@ -85,7 +85,7 @@ release:
   # so a hard-wrapped block shows as a ragged column instead of flowing prose.
   # Keep one long line per paragraph, separated by a blank line.
   header: |
-    Slemify v0.3.3 backs the workshop "Build an agentic AI system on Amazon EKS with CPU-only inference" and its k8s-autoscaling demo. It is v0.3.2 plus one pull request (#PRNUM). It moves the demo defaults back to Claude Sonnet 5, adds `slemify version`, and makes `make recall` a required line of scoreboard row 2. For everything that changed up to v0.3.2, see the [v0.3.2 release notes](https://github.com/aws-samples/sample-slemify/releases/tag/v0.3.2).
+    Slemify v0.3.3 backs the workshop "Build an agentic AI system on Amazon EKS with CPU-only inference" and its k8s-autoscaling demo. It is v0.3.2 plus one pull request (#95). It moves the demo defaults back to Claude Sonnet 5, adds `slemify version`, and makes `make recall` a required line of scoreboard row 2. For everything that changed up to v0.3.2, see the [v0.3.2 release notes](https://github.com/aws-samples/sample-slemify/releases/tag/v0.3.2).
 
     ## Demo changes
 
@@ -105,4 +105,4 @@ release:
 
     ## Pull requests
 
-    - [#PRNUM](https://github.com/aws-samples/sample-slemify/pull/PRNUM) Sonnet 5 defaults, `slemify version`, and `make recall` required in dashboard row 2
+    - [#95](https://github.com/aws-samples/sample-slemify/pull/95) Sonnet 5 defaults, `slemify version`, and `make recall` required in dashboard row 2
