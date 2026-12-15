@@ -58,8 +58,8 @@ class PairGenerationGuardTest(unittest.TestCase):
     def test_other_models_send_no_thinking_field(self):
         self.assertNotIn("additionalModelRequestFields", self.sent("amazon.nova-pro-v1:0"))
 
-    def test_the_default_pairs_model_is_sonnet_5_5(self):
-        self.assertEqual(main.DEFAULT_PAIRS_MODEL, SONNET_5_5)
+    def test_the_default_pairs_model_is_sonnet_5(self):
+        self.assertEqual(main.DEFAULT_PAIRS_MODEL, SONNET_5)
 
 
 class ReportCallTest(unittest.TestCase):

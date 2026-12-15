@@ -32,7 +32,7 @@ Usage:
 
 Env:
   ORCHESTRATOR_URL  (default http://localhost:8000)
-  JUDGE_MODEL       (default: LLM_MODEL, else global.anthropic.claude-sonnet-5-5)
+  JUDGE_MODEL       (default: LLM_MODEL, else global.anthropic.claude-sonnet-5)
   BEDROCK_REGION    (judge runs on Bedrock in BEDROCK_REGION, us-east-1 as
                     fallback; uses the default AWS credentials)
 """
@@ -53,7 +53,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bedrock_region import bedrock_runtime, thinking_off  # noqa: E402
 
 ORCHESTRATOR_URL = os.environ.get("ORCHESTRATOR_URL", "http://localhost:8000")
-JUDGE_MODEL = os.environ.get("JUDGE_MODEL", os.environ.get("LLM_MODEL", "global.anthropic.claude-sonnet-5-5"))
+JUDGE_MODEL = os.environ.get("JUDGE_MODEL", os.environ.get("LLM_MODEL", "global.anthropic.claude-sonnet-5"))
 # The judge grounds its grading in the same knowledge base the agent uses, so it
 # verifies the answer's claims against the authoritative docs instead of its own
 # (possibly stale) memory. Retrieved broadly on the question AND the answer's own

@@ -66,7 +66,7 @@ CHUNK_SAMPLE_SEED = 20261119
 # outage of about 25 minutes fits.
 # The model the Go CLI uses when expert.yaml names none (loader.go), for
 # --pairs-only runs that have no SLEMIFY_BEDROCK_MODEL.
-DEFAULT_PAIRS_MODEL = "global.anthropic.claude-sonnet-5-5"
+DEFAULT_PAIRS_MODEL = "global.anthropic.claude-sonnet-5"
 PAIR_RETRY_BUDGET_S = 480
 ROUND_PAUSES_S = (30, 60, 120, 240)
 ROUND_JITTER_S = 10

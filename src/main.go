@@ -17,6 +17,7 @@ import (
 var version = "dev"
 
 func main() {
+	cmd.SetVersion(version)
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 

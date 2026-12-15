@@ -84,10 +84,10 @@ data:
     - path: emails/
       type: raw
   synthetic:
-    model: global.anthropic.claude-sonnet-5
+    model: <bedrock-model-id>
     pairs: 800
   evaluation:
-    model: global.anthropic.claude-sonnet-5
+    model: <bedrock-model-id>
     pairs: 100
 
 training:

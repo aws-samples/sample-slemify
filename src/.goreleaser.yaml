@@ -85,22 +85,24 @@ release:
   # so a hard-wrapped block shows as a ragged column instead of flowing prose.
   # Keep one long line per paragraph, separated by a blank line.
   header: |
-    Slemify v0.3.2 backs the workshop "Build an agentic AI system on Amazon EKS with CPU-only inference" and its k8s-autoscaling demo. It is v0.3.1 plus one pull request (#93), which moves the frontier model from Claude Sonnet 5 to Claude Sonnet 5.5. It adds nothing else beyond v0.3.1. For everything that changed up to v0.3.1, see the [v0.3.1 release notes](https://github.com/aws-samples/sample-slemify/releases/tag/v0.3.1).
+    Slemify v0.3.3 backs the workshop "Build an agentic AI system on Amazon EKS with CPU-only inference" and its k8s-autoscaling demo. It is v0.3.2 plus one pull request (#PRNUM). It moves the demo defaults back to Claude Sonnet 5, adds `slemify version`, and makes `make recall` a required line of scoreboard row 2. For everything that changed up to v0.3.2, see the [v0.3.2 release notes](https://github.com/aws-samples/sample-slemify/releases/tag/v0.3.2).
 
     ## Demo changes
 
-    - The frontier model of the demo is Claude Sonnet 5.5 (`global.anthropic.claude-sonnet-5-5`) in the orchestrator, the eval judge, the gate and the retriever pair generation. Set `LLM_MODEL`, `JUDGE_MODEL` or `SLEMIFY_BEDROCK_MODEL` to `global.anthropic.claude-sonnet-5` to keep running Claude Sonnet 5.
-    - Claude Sonnet 5.5 rejects the thinking setting `disabled` that Claude Sonnet 5 needs, and Claude Sonnet 5 rejects the `between_tools` setting that Claude Sonnet 5.5 needs. Every Bedrock call that turns thinking off now picks the setting from the model id, so either model works.
-    - The price table charges both models at their list price of $2.00 per 1M input tokens and $10.00 per 1M output tokens. The table had $3.00 and $15.00, so the dollar amounts the demo prints are two thirds of what they were. Ratios between rows do not change.
+    - The default frontier model is Claude Sonnet 5 (`global.anthropic.claude-sonnet-5`) again in the orchestrator, the eval judge, the gate and the retriever pair generation, as it was in v0.3.1. The workshop uses Claude Sonnet 5.
+    - The thinking setting from v0.3.2 stays. Every Bedrock call that turns thinking off picks the setting from the model id, so `LLM_MODEL`, `JUDGE_MODEL` or `SLEMIFY_BEDROCK_MODEL` can still name Claude Sonnet 5.5.
+    - The price table keeps the list price from v0.3.2, $2.00 per 1M input tokens and $10.00 per 1M output tokens for Claude Sonnet 5.
+    - `make dashboard ROW=2` now needs the `make recall` table. Without a saved recall result, the header says MISSING and a MISSING line names `make recall`, the same as the other required lines. The "not run (optional, row 2 recall cells stay blank)" line is gone.
+    - The sample configs in `skills/slemify` and `examples/support-tickets` use the placeholder `<bedrock-model-id>` instead of a model id.
 
     ## CLI changes
 
-    - None. The default model in the `slemify` CLI (`DefaultBedrockModel`) stays Claude Sonnet 5. The workshop stack sets `SLEMIFY_BEDROCK_MODEL`, which overrides it.
+    - `slemify version` and `slemify --version` print one line, `slemify <version>`, followed by ` (commit <sha>)` when the binary carries its commit. Release binaries print the release version, and a local `go build` prints `dev`.
 
     ## Upgrading
 
-    To use this release in the workshop stack, set RepoRef to `v0.3.2` and SlemifyVersion to `0.3.2`. A v0.3.1 clone or binary still uses Claude Sonnet 5.
+    To use this release in the workshop stack, set RepoRef to `v0.3.3` and SlemifyVersion to `0.3.3`. A v0.3.2 clone defaults to Claude Sonnet 5.5, and its row 2 dashboard still treats `make recall` as optional.
 
     ## Pull requests
 
-    - [#93](https://github.com/aws-samples/sample-slemify/pull/93) moves the frontier model to Claude Sonnet 5.5
+    - [#PRNUM](https://github.com/aws-samples/sample-slemify/pull/PRNUM) Sonnet 5 defaults, `slemify version`, and `make recall` required in dashboard row 2
