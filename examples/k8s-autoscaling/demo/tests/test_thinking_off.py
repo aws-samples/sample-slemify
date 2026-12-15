@@ -59,10 +59,10 @@ class ExtraFieldsFollowModelTest(unittest.TestCase):
         self.assertEqual(self.reload_config(SONNET_5_5), BETWEEN_TOOLS)
         self.assertEqual(self.reload_config(SONNET_5), DISABLED)
 
-    def test_the_default_model_is_sonnet_5_5(self):
-        self.assertEqual(self.reload_config(None), BETWEEN_TOOLS)
-        self.assertEqual(config.LLM_MODEL, SONNET_5_5)
-        self.assertEqual(config.GATE_MODEL, SONNET_5_5)
+    def test_the_default_model_is_sonnet_5(self):
+        self.assertEqual(self.reload_config(None), DISABLED)
+        self.assertEqual(config.LLM_MODEL, SONNET_5)
+        self.assertEqual(config.GATE_MODEL, SONNET_5)
 
 
 class CallSiteTest(unittest.TestCase):

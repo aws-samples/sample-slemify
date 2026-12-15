@@ -38,10 +38,10 @@ data:
     - path: examples/                # Your raw examples (50-100 files)
       type: raw
   synthetic:
-    model: global.anthropic.claude-sonnet-5  # Bedrock model for data generation
+    model: <bedrock-model-id>  # Bedrock model for data generation
     pairs: 2500                      # More pairs needed for reasoning tasks
   evaluation:
-    model: global.anthropic.claude-sonnet-5
+    model: <bedrock-model-id>
     pairs: 100
 
 training:

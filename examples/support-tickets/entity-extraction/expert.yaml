@@ -39,10 +39,10 @@ data:
     - path: queries/
       type: raw
   synthetic:
-    model: global.anthropic.claude-sonnet-5
+    model: <bedrock-model-id>
     pairs: 1000
   evaluation:
-    model: global.anthropic.claude-sonnet-5
+    model: <bedrock-model-id>
     pairs: 150
     sources:
       - path: eval-queries/

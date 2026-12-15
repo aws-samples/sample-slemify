@@ -297,7 +297,7 @@ class Rows(Store):
                         checked += 1
                 self.assertGreaterEqual(checked, 12)
 
-    def test_missing_and_optional_lines_fill_nothing(self):
+    def test_missing_lines_fill_nothing(self):
         for row in "012345":
             out = self.show(row)
             got = parse(out, row)
@@ -321,14 +321,26 @@ class Dashboard(Store):
         self.assertIn(next(x for x in fx("w3", "m1-triage-acc-classifier.txt").splitlines()
                            if x.startswith("=== Triage accuracy")), lines)
 
-    def test_row_2_recall_is_optional(self):
+    def test_row_2_without_recall_is_missing(self):
         self.cost("w3", "2", "minvalues")
         out = self.show("2")
         self.assertEqual(out.splitlines(), [
-            "=== Dashboard row 2, Retrieval models on CPU: complete ===",
+            "=== Dashboard row 2, Retrieval models on CPU: MISSING the make recall table ===",
             fx("w3", "m2-cost-minvalues.txt").strip(),
-            "make recall: not run (optional, row 2 recall cells stay blank)",
+            "MISSING the make recall table: run make recall, then run make dashboard ROW=2 again.",
         ])
+        self.assertNotIn("optional", out)
+        fills = parse(out, "2")["fills"]
+        self.assertTrue(fills, "the cost block still fills its cells")
+        self.assertFalse([c for c in fills if "recall" in c], fills)
+
+    def test_row_2_with_recall_is_complete(self):
+        self.cost("w3", "2", "minvalues")
+        self.run_cmd("w3", "m2-recall.txt")
+        out = self.show("2")
+        self.assertTrue(out.startswith("=== Dashboard row 2, Retrieval models on CPU: complete ==="), out)
+        self.assertNotIn("MISSING", out)
+        self.assertIn("  row 2: 2 of 2 saved", self.dash("show").stdout)
 
     def test_rerun_replaces_the_older_line(self):
         self.run_cmd("t1", "m5-eval-incluster.txt")
@@ -379,7 +391,7 @@ class Dashboard(Store):
         r = self.dash("show")
         self.assertEqual(r.returncode, 0)
         self.assertIn("usage: make dashboard ROW=n", r.stdout)
-        for row, n in zip("012345", (3, 5, 1, 1, 2, 2)):
+        for row, n in zip("012345", (3, 5, 2, 1, 2, 2)):
             self.assertIn(f"  row {row}: {n} of {n} saved", r.stdout)
 
 

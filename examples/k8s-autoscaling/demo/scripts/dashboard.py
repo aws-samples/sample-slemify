@@ -248,7 +248,7 @@ DENT = ("the dentist cost line", "make cost Q=dentist")
 FIRST = ("the first-pass counters", "make counters")
 
 # Per row, in the order the page's "Write row N" callout lists them:
-# (kind, fixed key or None for the row's configuration, what, command, optional)
+# (kind, fixed key or None for the row's configuration, what, command)
 PIECES = {
     "0": [("eval", None) + EVAL0, ("cost-minvalues", None) + MINV, ("cost-dentist", None) + DENT],
     "1": [("triage-acc", "llm", "the frontier triage accuracy", "TRIAGE=llm make triage-acc"),
@@ -256,7 +256,7 @@ PIECES = {
           ("bench", "", "the make bench-triage result", "make bench-triage"),
           ("cost-minvalues", None) + MINV, ("cost-dentist", None) + DENT],
     "2": [("cost-minvalues", None) + MINV,
-          ("recall", "", "the make recall table", "make recall", True)],
+          ("recall", "", "the make recall table", "make recall")],
     "3": [("eval", None) + EVALN],
     "4": [("eval", None) + EVALN, ("first-pass", None) + FIRST],
     "5": [("eval", None) + EVALN, ("first-pass", None) + FIRST],
@@ -278,12 +278,9 @@ def block(row: str, latest: dict):
     body, missing = [], []
     for piece in PIECES[row]:
         kind, key, what, command = piece[:4]
-        optional = len(piece) > 4 and piece[4]
         rec = find(latest, row, kind, key)
         if rec:
             body.extend(rec["lines"])
-        elif optional:
-            body.append(f"{command}: not run (optional, row {row} recall cells stay blank)")
         else:
             missing.append(what)
             body.append(f"MISSING {what}: run {command}, then run make dashboard ROW={row} again.")
@@ -299,9 +296,8 @@ def show(row) -> int:
         print("scoreboard page, press Fill cells, then Save row n.")
         print(f"Saved results: {STORE}")
         for r in PIECES:
-            required = [p for p in PIECES[r] if not (len(p) > 4 and p[4])]
-            have = sum(1 for p in required if find(latest, r, p[0], p[1]))
-            print(f"  row {r}: {have} of {len(required)} saved")
+            have = sum(1 for p in PIECES[r] if find(latest, r, p[0], p[1]))
+            print(f"  row {r}: {have} of {len(PIECES[r])} saved")
         return 0
     if row not in PIECES:
         print(f"ROW must be 0 to 5, not {row!r}. Example: make dashboard ROW=0", file=sys.stderr)

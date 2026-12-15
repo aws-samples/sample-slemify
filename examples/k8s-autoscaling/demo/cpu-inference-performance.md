@@ -2,7 +2,7 @@
 
 This report covers two questions about the Kubernetes autoscaling assistant that runs its models on CPU with Amazon EKS Auto Mode. First, does the assistant answer correctly across the questions it is meant to handle? Second, how many requests can it serve, and how does that number behave as load rises? We ran both tests against a live deployment and report what we measured.
 
-The assistant answers Kubernetes autoscaling questions (Karpenter, KEDA, HPA, Spot) by routing each query through five model-backed steps. Four of those steps run small models on CPU: a triage classifier that routes the query, an embedding model that turns the query into a vector for retrieval, a cross-encoder reranker that scores retrieved documentation, and a 30B-parameter analyst that writes the answer. The fifth step, a faithfulness gate, calls a frontier model (Claude Sonnet 5 on Amazon Bedrock) to check that the analyst's answer is supported by the retrieved evidence. Only the gate leaves the CPU; everything else is a small model on a Graviton node.
+The assistant answers Kubernetes autoscaling questions (Karpenter, KEDA, HPA, Spot) by routing each query through five model-backed steps. Four of those steps run small models on CPU: a triage classifier that routes the query, an embedding model that turns the query into a vector for retrieval, a cross-encoder reranker that scores retrieved documentation, and a 30B-parameter analyst that writes the answer. The fifth step, a faithfulness gate, calls a frontier model on Amazon Bedrock to check that the analyst's answer is supported by the retrieved evidence. Only the gate leaves the CPU; everything else is a small model on a Graviton node.
 
 ## Test environment
 
