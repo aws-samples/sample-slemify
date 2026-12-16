@@ -43,6 +43,10 @@ type StageResult struct {
 	CompletedAt time.Time `json:"completed_at,omitempty"`
 	Artifacts   []string  `json:"artifacts,omitempty"`
 	Error       string    `json:"error,omitempty"`
+	// InputHash is the hash of the config inputs the stage ran with. It is
+	// empty when no hash was set, as in a state written before input hashes
+	// existed.
+	InputHash string `json:"input_hash,omitempty"`
 }
 
 // StageFunc is the function signature for a stage executor.
@@ -51,13 +55,14 @@ type StageFunc func(ctx context.Context) (artifacts []string, err error)
 
 // Runner orchestrates pipeline stage execution.
 type Runner struct {
-	project    string
-	stages     map[Stage]StageFunc
-	state      *State
-	store      *StateStore
-	noWait     bool
-	stopAfter  Stage
-	onProgress func(stage Stage, status Status, msg string)
+	project     string
+	stages      map[Stage]StageFunc
+	state       *State
+	store       *StateStore
+	noWait      bool
+	stopAfter   Stage
+	onProgress  func(stage Stage, status Status, msg string)
+	inputHashes map[Stage]string
 }
 
 // NewRunner creates a pipeline runner for the given project.
@@ -95,6 +100,12 @@ func (r *Runner) SetNoWait(noWait bool) {
 	r.noWait = noWait
 }
 
+// SetInputHashes sets the input hash of each stage. The runner compares it
+// with the hash stored in the pipeline state to decide if a stage can be skipped.
+func (r *Runner) SetInputHashes(inputHashes map[Stage]string) {
+	r.inputHashes = inputHashes
+}
+
 // SetStopAfter makes the runner return once the given stage has completed,
 // leaving the later stages untouched. Used with --until to prepare a project
 // part-way (for example, run the data stage ahead of a workshop so attendees
@@ -116,8 +127,10 @@ func (r *Runner) persistState(ctx context.Context) {
 // Run executes the pipeline from the given start stage through completion.
 // If startStage is empty, starts from the beginning.
 // Stages with status "completed" and valid artifacts are skipped, unless an
-// earlier stage in this run produced artifacts. A stage that runs and returns
-// no artifacts (a no-op) does not force the later stages.
+// earlier stage in this run produced artifacts or the stage's input hash
+// changed. A state without an input hash is trusted, with one warning.
+// A stage that runs and returns no artifacts (a no-op) does not force the
+// later stages.
 func (r *Runner) Run(ctx context.Context, startStage Stage) error {
 	startIdx := 0
 	explicitStart := startStage != ""
@@ -134,22 +147,45 @@ func (r *Runner) Run(ctx context.Context, startStage Stage) error {
 	// that output, so their saved completion no longer describes it (for
 	// example, a new encoder must restart the serving pod).
 	rerunRest := false
+	warnedNoHash := false
 
 	for i := startIdx; i < len(StageOrder); i++ {
 		stage := StageOrder[i]
 
-		// Check if stage can be skipped (already completed with valid artifacts).
+		// Check if stage can be skipped: it completed with artifacts and, when
+		// input hashes are set, its stored hash matches. A state without a
+		// hash is trusted, with one warning.
 		// When the user explicitly requests a start stage, force it (and the
-		// stages after it) to re-run rather than trusting persisted state —
+		// stages after it) to re-run rather than trusting persisted state -
 		// the prior artifacts may have been removed or regenerated out of band.
 		if !(explicitStart && i >= startIdx) && !rerunRest {
 			if result, ok := r.state.Stages[stage]; ok {
 				if result.Status == StatusCompleted && len(result.Artifacts) > 0 {
-					r.onProgress(stage, StatusCompleted, "skipped (artifacts exist)")
-					if stage == r.stopAfter {
-						return nil
+					current := r.inputHashes[stage]
+					stored := result.InputHash
+
+					skip := false
+					if current == "" {
+						skip = true
+					} else if stored == "" {
+						if !warnedNoHash {
+							r.onProgress(stage, StatusCompleted, "warning: state has no input hash; skipping stages with existing artifacts")
+							warnedNoHash = true
+						}
+						skip = true
+					} else if stored == current {
+						skip = true
+					} else {
+						r.onProgress(stage, StatusPending, "inputs changed since last run; re-running")
 					}
-					continue
+
+					if skip {
+						r.onProgress(stage, StatusCompleted, "skipped (artifacts exist)")
+						if stage == r.stopAfter {
+							return nil
+						}
+						continue
+					}
 				}
 			}
 		}
@@ -165,9 +201,20 @@ func (r *Runner) Run(ctx context.Context, startStage Stage) error {
 		// stage (explicit --stage) or one after a stage that produced new
 		// artifacts in this run is a fresh run and is not told.
 		stageCtx := ctx
+		recordHash := r.inputHashes[stage]
 		if !(explicitStart && i >= startIdx) && !rerunRest {
 			if prev, ok := r.state.Stages[stage]; ok && prev.Status == StatusInProgress && hasSubmission(prev.Artifacts) {
-				stageCtx = withResumingSubmission(ctx)
+				current := r.inputHashes[stage]
+				if prev.InputHash == "" || current == "" || prev.InputHash == current {
+					stageCtx = withResumingSubmission(ctx)
+				} else {
+					// SubmitJob attaches to a Job of the same name that is still
+					// running, so the stage may return the output of the earlier
+					// submission. Record that submission's hash: the next deploy
+					// then sees the change and runs the stage again.
+					recordHash = prev.InputHash
+					r.onProgress(stage, StatusPending, "inputs changed since the --no-wait submission; a still-running Job from it may be reused, so the stage runs again on the next deploy")
+				}
 			}
 		}
 
@@ -206,6 +253,7 @@ func (r *Runner) Run(ctx context.Context, startStage Stage) error {
 				Status:    StatusInProgress,
 				StartedAt: r.state.Stages[stage].StartedAt,
 				Artifacts: artifacts,
+				InputHash: recordHash,
 			}
 			r.persistState(ctx)
 			r.onProgress(stage, StatusInProgress, "submitted; not waiting")
@@ -219,6 +267,7 @@ func (r *Runner) Run(ctx context.Context, startStage Stage) error {
 			StartedAt:   r.state.Stages[stage].StartedAt,
 			CompletedAt: time.Now().UTC(),
 			Artifacts:   artifacts,
+			InputHash:   recordHash,
 		}
 		r.persistState(ctx)
 		if len(artifacts) > 0 {
