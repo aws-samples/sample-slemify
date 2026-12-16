@@ -86,6 +86,12 @@ func deploySingleExpert(ctx context.Context, cmd *cobra.Command, cfg *config.Exp
 		runner.SetStateStore(store)
 	}
 
+	hashes, err := stageInputHashes(cfg, sized)
+	if err != nil {
+		return err
+	}
+	runner.SetInputHashes(hashes)
+
 	pc := pipeline.NewPipelineContext()
 	if awsCfg, err := awsconfig.LoadDefaultConfig(ctx); err == nil {
 		pc.Region = awsCfg.Region
@@ -432,4 +438,43 @@ func loadOutputStats(ctx context.Context, cfg *config.ExpertConfig) (*outputStat
 	}
 	fmt.Printf("Output stats from data: max=%d, avg=%d, p95=%d tokens\n", stats.Max, stats.Avg, stats.P95)
 	return &stats, nil
+}
+
+// stageInputHashes returns the input hash of each pipeline stage, computed
+// from the config sections that stage reads. The runner skips a completed
+// stage only when its stored hash matches. A later stage also re-runs when an
+// earlier one produced new artifacts, so each hash covers only its own inputs.
+//
+// The config has no serving section: the serving values come from the
+// autosizer (sized), so SERVING hashes those together with the project and
+// report config. TRAINING also hashes project and data, because the autosizer
+// derives the training values from them, and in generation mode DATA returns
+// no artifacts that would force TRAINING to run again.
+// QUANTIZE reads model.quantize, so it hashes the model section. Today the
+// QUANTIZE stage returns no artifacts, so it is never skipped and its hash
+// has no effect; it is kept so the stage is covered if that changes.
+func stageInputHashes(cfg *config.ExpertConfig, sized config.SizedConfig) (map[pipeline.Stage]string, error) {
+	// MaxOutputTokens and ReasoningBudget come from output_stats.json in S3,
+	// not from the config, and fall back to 0 when the read fails. Leave them
+	// out of the hash, so a missing or unreadable stats file does not redeploy
+	// SERVING. New stats come with new data, and a DATA run already re-runs
+	// SERVING.
+	servingSized := sized
+	servingSized.MaxOutputTokens = 0
+	servingSized.ReasoningBudget = 0
+	sections := map[pipeline.Stage][]any{
+		pipeline.StageData:     {cfg.Project, cfg.Data},
+		pipeline.StageTraining: {cfg.Project, cfg.Data, cfg.Model, cfg.Training},
+		pipeline.StageQuantize: {cfg.Model},
+		pipeline.StageServing:  {cfg.Project, servingSized, cfg.Report},
+	}
+	hashes := make(map[pipeline.Stage]string, len(sections))
+	for stage, parts := range sections {
+		h, err := config.InputHash(parts...)
+		if err != nil {
+			return nil, fmt.Errorf("hashing %s inputs: %w", stage, err)
+		}
+		hashes[stage] = h
+	}
+	return hashes, nil
 }

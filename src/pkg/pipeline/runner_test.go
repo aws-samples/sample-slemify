@@ -6,6 +6,7 @@ package pipeline
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -60,8 +61,8 @@ func TestCompletedStagesAreSkipped(t *testing.T) {
 	state := NewState("test-project")
 	// Mark DATA as completed with artifacts
 	state.Stages[StageData] = StageResult{
-		Stage:    StageData,
-		Status:   StatusCompleted,
+		Stage:     StageData,
+		Status:    StatusCompleted,
 		Artifacts: []string{"s3://bucket/train.jsonl"},
 	}
 
@@ -356,5 +357,103 @@ func TestContextCancellation(t *testing.T) {
 	err := runner.Run(ctx, "")
 	if err == nil {
 		t.Fatal("expected error from context cancellation")
+	}
+}
+
+func TestRunSkipsWhenHashMatches(t *testing.T) {
+	state := NewState("test-project")
+	state.Stages[StageData] = StageResult{
+		Stage:     StageData,
+		Status:    StatusCompleted,
+		Artifacts: []string{"s3://bucket/data"},
+		InputHash: "abc",
+	}
+	runner := NewRunner("test-project", state)
+	runner.SetInputHashes(map[Stage]string{StageData: "abc"})
+	runner.SetProgressCallback(func(Stage, Status, string) {})
+
+	var executed []Stage
+	registerAllStages(runner, &executed)
+
+	err := runner.Run(context.Background(), "")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// DATA is skipped because its input hash did not change.
+	assertExecuted(t, executed, []Stage{StageTraining, StageQuantize, StageServing})
+}
+
+func TestRunRerunsWhenHashChanges(t *testing.T) {
+	state := NewState("test-project")
+	state.Stages[StageData] = StageResult{
+		Stage:     StageData,
+		Status:    StatusCompleted,
+		Artifacts: []string{"s3://bucket/data"},
+		InputHash: "abc",
+	}
+	state.Stages[StageTraining] = StageResult{
+		Stage:     StageTraining,
+		Status:    StatusCompleted,
+		Artifacts: []string{"s3://bucket/model"},
+		InputHash: "t1",
+	}
+	runner := NewRunner("test-project", state)
+	runner.SetInputHashes(map[Stage]string{StageData: "xyz", StageTraining: "t1"})
+	runner.SetProgressCallback(func(Stage, Status, string) {})
+
+	var executed []Stage
+	registerAllStages(runner, &executed)
+
+	err := runner.Run(context.Background(), "")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// DATA re-runs because its input hash changed. TRAINING has the same hash,
+	// but it re-runs too, because DATA produced new artifacts in this run.
+	assertExecuted(t, executed, []Stage{StageData, StageTraining, StageQuantize, StageServing})
+	if got := state.Stages[StageData].InputHash; got != "xyz" {
+		t.Errorf("DATA input hash = %q, want %q", got, "xyz")
+	}
+	if got := state.Stages[StageTraining].InputHash; got != "t1" {
+		t.Errorf("TRAINING input hash = %q, want %q", got, "t1")
+	}
+}
+
+func TestRunWarnsOnceWhenStateHasNoHash(t *testing.T) {
+	state := NewState("test-project")
+	state.Stages[StageData] = StageResult{
+		Stage:     StageData,
+		Status:    StatusCompleted,
+		Artifacts: []string{"s3://bucket/data"},
+	}
+	state.Stages[StageTraining] = StageResult{
+		Stage:     StageTraining,
+		Status:    StatusCompleted,
+		Artifacts: []string{"s3://bucket/model"},
+	}
+	runner := NewRunner("test-project", state)
+	runner.SetInputHashes(map[Stage]string{StageData: "xyz", StageTraining: "t1"})
+	warnings := 0
+	runner.SetProgressCallback(func(stage Stage, status Status, msg string) {
+		if strings.HasPrefix(msg, "warning:") {
+			warnings++
+		}
+	})
+
+	var executed []Stage
+	registerAllStages(runner, &executed)
+
+	err := runner.Run(context.Background(), "")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// The state was written before input hashes existed. DATA and TRAINING are
+	// skipped as before, and the missing hash is reported in one warning line.
+	assertExecuted(t, executed, []Stage{StageQuantize, StageServing})
+	if warnings != 1 {
+		t.Errorf("warnings = %d, want %d", warnings, 1)
 	}
 }

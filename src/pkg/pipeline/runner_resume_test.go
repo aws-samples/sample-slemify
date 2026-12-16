@@ -57,6 +57,34 @@ func TestPlainRunResumesNoWaitSubmission(t *testing.T) {
 	}
 }
 
+// A --no-wait submission recorded by an older slemify has no input hash.
+// A plain deploy with hashes still resumes it and stores the current hash.
+func TestMissingStoredHashResumesNoWaitSubmission(t *testing.T) {
+	state := noWaitTrainingState()
+	r := NewRunner("p", state)
+	r.SetInputHashes(map[Stage]string{StageTraining: "new"})
+	resuming := false
+	r.RegisterStage(StageData, func(ctx context.Context) ([]string, error) {
+		t.Fatal("completed DATA stage ran again")
+		return nil, nil
+	})
+	r.RegisterStage(StageTraining, func(ctx context.Context) ([]string, error) {
+		resuming = ResumingSubmission(ctx)
+		return []string{"s3://b/models/p/head.json"}, nil
+	})
+	r.RegisterStage(StageQuantize, noopStage)
+	r.RegisterStage(StageServing, noopStage)
+	if err := r.Run(context.Background(), ""); err != nil {
+		t.Fatal(err)
+	}
+	if !resuming {
+		t.Fatal("training stage was not told it is resuming the --no-wait submission")
+	}
+	if got := state.Stages[StageTraining].InputHash; got != "new" {
+		t.Errorf("training input hash = %q, want %q", got, "new")
+	}
+}
+
 // An explicit --stage training is a fresh run, so the stage trains again.
 func TestExplicitStageDoesNotResume(t *testing.T) {
 	state := noWaitTrainingState()
@@ -97,5 +125,84 @@ func TestResumeNotSetAfterEarlierStageRan(t *testing.T) {
 	}
 	if resuming {
 		t.Fatal("training was told it is resuming after DATA produced new artifacts")
+	}
+}
+
+// A --no-wait training submitted with other training inputs is not resumed.
+// SubmitJob may still attach to the earlier Job if it is running, so the
+// stage keeps the earlier hash and the next deploy runs it again.
+func TestChangedHashDoesNotResumeNoWaitSubmission(t *testing.T) {
+	state := noWaitTrainingState()
+	training := state.Stages[StageTraining]
+	training.InputHash = "old"
+	state.Stages[StageTraining] = training
+
+	r := NewRunner("p", state)
+	r.SetProgressCallback(func(Stage, Status, string) {})
+	r.SetInputHashes(map[Stage]string{StageTraining: "new"})
+	resuming := false
+	r.RegisterStage(StageData, noopStage)
+	r.RegisterStage(StageTraining, func(ctx context.Context) ([]string, error) {
+		resuming = ResumingSubmission(ctx)
+		return []string{"s3://b/models/p/head.json"}, nil
+	})
+	r.RegisterStage(StageQuantize, noopStage)
+	r.RegisterStage(StageServing, noopStage)
+	if err := r.Run(context.Background(), ""); err != nil {
+		t.Fatal(err)
+	}
+	if resuming {
+		t.Fatal("training stage resumed a submission built from other inputs")
+	}
+	if got := state.Stages[StageTraining].InputHash; got != "old" {
+		t.Errorf("training input hash = %q, want %q", got, "old")
+	}
+}
+
+// A --no-wait training submitted with the same inputs is resumed as before.
+func TestSameHashResumesNoWaitSubmission(t *testing.T) {
+	state := noWaitTrainingState()
+	training := state.Stages[StageTraining]
+	training.InputHash = "old"
+	state.Stages[StageTraining] = training
+
+	r := NewRunner("p", state)
+	r.SetProgressCallback(func(Stage, Status, string) {})
+	r.SetInputHashes(map[Stage]string{StageTraining: "old"})
+	resuming := false
+	r.RegisterStage(StageData, noopStage)
+	r.RegisterStage(StageTraining, func(ctx context.Context) ([]string, error) {
+		resuming = ResumingSubmission(ctx)
+		return []string{"s3://b/models/p/head.json"}, nil
+	})
+	r.RegisterStage(StageQuantize, noopStage)
+	r.RegisterStage(StageServing, noopStage)
+	if err := r.Run(context.Background(), ""); err != nil {
+		t.Fatal(err)
+	}
+	if !resuming {
+		t.Fatal("training stage was not told it is resuming the --no-wait submission")
+	}
+	if got := state.Stages[StageTraining].InputHash; got != "old" {
+		t.Errorf("training input hash = %q, want %q", got, "old")
+	}
+}
+
+// A --no-wait run records the input hash with the submission, so a later
+// plain run can tell whether the submitted Job matches the current config.
+func TestNoWaitStoresInputHash(t *testing.T) {
+	state := NewState("p")
+	r := NewRunner("p", state)
+	r.SetProgressCallback(func(Stage, Status, string) {})
+	r.SetNoWait(true)
+	r.SetInputHashes(map[Stage]string{StageData: "d1"})
+	r.RegisterStage(StageData, func(ctx context.Context) ([]string, error) {
+		return []string{"job/p-data submitted"}, nil
+	})
+	if err := r.Run(context.Background(), ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := state.Stages[StageData].InputHash; got != "d1" {
+		t.Errorf("data input hash = %q, want %q", got, "d1")
 	}
 }
