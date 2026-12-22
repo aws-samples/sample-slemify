@@ -1,5 +1,5 @@
 torch==2.13.0
-transformers==5.15.1
+transformers==5.25.0
 sentencepiece==0.2.2
 protobuf==7.36.0
 numpy==2.5.2
